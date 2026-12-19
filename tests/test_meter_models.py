@@ -25,6 +25,18 @@ class MeterModelTests(unittest.TestCase):
                 self.assertEqual(get_meter_model_name(serial), "Three-phase meter")
                 error.assert_not_called()
 
+    def test_4f04_is_recognized_without_unknown_meter_errors(self):
+        """Recognize the reported prefix even when the exact model is unknown."""
+        for serial in ("4F04B72C6D91", "4f04b72c6d91"):
+            with (
+                self.subTest(serial=serial),
+                patch("hoymiles_wifi.hoymiles.logger.error") as error,
+            ):
+                model = get_meter_model_type(bytes.fromhex(serial))
+                self.assertIs(model, MeterType.SINGLE_PHASE)
+                self.assertEqual(get_meter_model_name(serial), "Single-phase meter")
+                error.assert_not_called()
+
     def test_existing_meter_names(self):
         """Preserve known model names."""
         for serial, model in [
