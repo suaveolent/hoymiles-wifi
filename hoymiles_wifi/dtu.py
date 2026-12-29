@@ -100,6 +100,13 @@ from hoymiles_wifi.protobuf import (
 from hoymiles_wifi.utils import initialize_set_config
 
 
+def _signed_16bit(value: int) -> int:
+    """Return a 16-bit two's complement value as a signed integer."""
+    if 0x8000 <= value <= 0xFFFF:
+        return value - 0x10000
+    return value
+
+
 class NetmodeSelect(IntEnum):
     """Network mode selection."""
 
@@ -206,6 +213,15 @@ class DTU:
                 )
                 if additional_response is not None:
                     combined_response.MergeFrom(additional_response)
+
+        # The DTU sends temperatures as 16-bit two's complement, so -2.6 °C
+        # arrives as 65510 instead of -26.
+        for device in (
+            *combined_response.sgs_data,
+            *combined_response.tgs_data,
+            *combined_response.rsd_data,
+        ):
+            device.temperature = _signed_16bit(device.temperature)
 
         return combined_response if combined_response.ByteSize() > 0 else None
 
